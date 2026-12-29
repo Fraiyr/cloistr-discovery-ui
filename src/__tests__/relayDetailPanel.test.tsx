@@ -92,4 +92,32 @@ describe('relay detail panel', () => {
     await userEvent.click(document.querySelector('.relay-checkbox') as HTMLElement);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  // Review (cloistr-pr): a relay names its own operator, so it is a claim.
+  it("words the operator as the relay's own claim", async () => {
+    stubApi({ list: [relay('main', OP)] });
+    render(<RelayList filters={{}} />);
+    const dialog = await openDetails('main');
+    expect(within(dialog).getByText(/this relay says it is run by/i)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/other relays that say they are run by that key/i)).toBeInTheDocument();
+  });
+
+  // Review: focus was pulled back to Close on every re-render, and never
+  // returned to the card on close.
+  it('leaves focus where the visitor put it while open, and returns it to the opener on close', async () => {
+    stubApi({ list: [relay('main', OP)] });
+    render(<RelayList filters={{}} />);
+    const opener = await screen.findByRole('button', { name: 'main' });
+    await userEvent.click(opener);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Close details' })).toHaveFocus();
+    // Sections finish loading (re-renders) after the visitor moves on.
+    (dialog as HTMLElement).tabIndex = -1;
+    (dialog as HTMLElement).focus();
+    await within(dialog).findByText('second');
+    expect(dialog).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+  });
 });

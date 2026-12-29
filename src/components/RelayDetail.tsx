@@ -39,12 +39,21 @@ export function RelayDetail({ relay, onClose }: Props) {
     return () => { cancelled = true; };
   }, [relay.url, operator]);
 
+  // Focus moves in once, when the panel opens, and goes back to whatever
+  // opened it when it closes. Re-renders (a new onClose each time) must not
+  // pull focus back to Close, so the latest onClose is read from a ref.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current(); };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (opener && opener.isConnected) opener.focus();
+    };
+  }, []);
 
   const title = relay.name || relay.url;
   const windows: Array<[string, number | undefined]> = history.state === 'ok'
@@ -88,14 +97,16 @@ export function RelayDetail({ relay, onClose }: Props) {
             {!operator && <p>This relay doesn't say who runs it.</p>}
             {operator && (
               <>
-                <p className="relay-detail-operator">Operator key <code>{operator.slice(0, 12)}…{operator.slice(-6)}</code></p>
+                <p className="relay-detail-operator">
+                  This relay says it is run by the key <code>{operator.slice(0, 12)}…{operator.slice(-6)}</code>.
+                </p>
                 {others.state === 'loading' && <p className="loading-inline">Loading their other relays...</p>}
                 {others.state === 'failed' && <p className="error-message" role="alert">{others.message}</p>}
                 {others.state === 'ok' && (others.value.length === 0
-                  ? <p>They run no other relays in this directory.</p>
+                  ? <p>No other relay in this directory says it is run by that key.</p>
                   : (
                     <>
-                      <p>They also run:</p>
+                      <p>Other relays that say they are run by that key:</p>
                       <ul className="relay-detail-others">
                         {others.value.map(r => (
                           <li key={r.url}>
