@@ -1287,6 +1287,12 @@ a:hover {
   cursor: pointer;
 }
 
+.relay-checkbox ~ .relay-header {
+  /* Room for the compare checkbox in the top-right corner, so it never
+     covers the latency (spec discovery-core R35). */
+  padding-right: 2rem;
+}
+
 .relay-checkbox input {
   position: absolute;
   opacity: 0;

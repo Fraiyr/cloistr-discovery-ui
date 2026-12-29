@@ -82,6 +82,7 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
             checked={selected}
             onChange={handleCheckboxChange}
             disabled={selectionDisabled && !selected}
+            aria-label={`Compare ${relay.name || relay.url}`}
           />
           <span className="checkbox-mark" />
         </label>
