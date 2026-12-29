@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Relay } from '../lib/types';
 import { useAuth } from '../lib/nostr';
 import { RelayActionRecovery } from './RelayActionRecovery';
+import { checkedAgo } from '../lib/checkedAgo';
 
 interface RelayCardProps {
   relay: Relay;
@@ -21,6 +22,8 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
     const checked = e.target.checked;
     onSelect?.(relay, checked);
   };
+
+  const checked = checkedAgo(relay.last_checked);
 
   const healthColor = () => {
     switch (relay.health) {
@@ -82,6 +85,7 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
             checked={selected}
             onChange={handleCheckboxChange}
             disabled={selectionDisabled && !selected}
+            aria-label={`Compare ${relay.name || relay.url}`}
           />
           <span className="checkbox-mark" />
         </label>
@@ -108,12 +112,6 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
         ))}
         {relay.atmosphere && (
           <span className="tag tag-atmosphere">{relay.atmosphere}</span>
-        )}
-        {relay.moderation && relay.moderation !== 'unmoderated' && (
-          <span className="tag tag-moderation">{relay.moderation} moderation</span>
-        )}
-        {relay.content_policy && relay.content_policy !== 'anything' && (
-          <span className="tag tag-content">{relay.content_policy}</span>
         )}
       </div>
 
@@ -150,6 +148,11 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
                 <span>{relay.uptime_percent.toFixed(1)}% uptime</span>
               )}
               <span className="payment-badge">{relay.payment_required ? 'paid' : 'free'}</span>
+              {checked && (
+                <span className="relay-checked" title={relay.last_checked}>
+                  {checked}
+                </span>
+              )}
             </div>
 
             {auth.state.pubkey && (

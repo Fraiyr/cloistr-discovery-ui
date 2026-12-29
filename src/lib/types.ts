@@ -55,6 +55,7 @@ export interface RelayFilters {
   admission?: string;
   location?: string;
   limit?: number;
+  offset?: number;
 }
 
 export interface RelayListResponse {

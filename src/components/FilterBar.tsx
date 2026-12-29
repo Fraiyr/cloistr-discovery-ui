@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RelayFilters } from '../lib/types';
 
 interface FilterBarProps {
@@ -8,12 +8,16 @@ interface FilterBarProps {
 
 // Common filter options
 const HEALTH_OPTIONS = ['online', 'degraded', 'offline'] as const;
-const MODERATION_OPTIONS = ['unmoderated', 'light', 'active', 'strict'] as const;
-const CONTENT_POLICY_OPTIONS = ['anything', 'sfw', 'nsfw-allowed', 'nsfw-only'] as const;
+// No moderation or content-policy filter: nothing supplies that data since
+// the move to Kind 30072, so those filters could only ever return nothing
+// (spec discovery-core R18). Bring them back with a data source.
 // NIP-11 only says whether payment is required, so the API can answer only these.
 const PAYMENT_OPTIONS = ['free', 'paid'] as const;
 
 // Popular NIPs
+// Ask the API only once typing pauses (spec discovery-core R17).
+export const SEARCH_DEBOUNCE_MS = 300;
+
 const POPULAR_NIPS = [
   { nip: 50, label: 'Search' },
   { nip: 42, label: 'Auth' },
@@ -24,10 +28,13 @@ const POPULAR_NIPS = [
 
 export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState(filters.search ?? '');
+  // The timer reads the newest filters, so a chip clicked while typing is kept.
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
 
   const updateFilter = (key: keyof RelayFilters, value: string | undefined) => {
-    const newFilters = { ...filters };
+    const newFilters = { ...filtersRef.current };
     if (value === undefined || value === '') {
       delete newFilters[key];
     } else {
@@ -35,6 +42,13 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
     }
     onFilterChange(newFilters);
   };
+
+  useEffect(() => {
+    if (searchText === (filtersRef.current.search ?? '')) return;
+    const timer = setTimeout(() => updateFilter('search', searchText || undefined), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText]);
 
   const toggleNip = (nip: number) => {
     const current = filters.nips?.split(',').filter(Boolean) || [];
@@ -72,10 +86,7 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
           type="text"
           placeholder="Search relays..."
           value={searchText}
-          onChange={(e) => {
-            setSearchText(e.target.value);
-            updateFilter('search', e.target.value || undefined);
-          }}
+          onChange={(e) => setSearchText(e.target.value)}
         />
         {hasActiveFilters() && (
           <button className="clear-btn" onClick={clearFilters}>
@@ -129,32 +140,6 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
       {showAdvanced && (
         <div className="advanced-filters">
           <div className="filter-row">
-            <label>
-              Moderation:
-              <select
-                value={filters.moderation || ''}
-                onChange={(e) => updateFilter('moderation', e.target.value || undefined)}
-              >
-                <option value="">Any</option>
-                {MODERATION_OPTIONS.map(option => (
-                  <option key={option} value={option}>{option}</option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Content Policy:
-              <select
-                value={filters.content_policy || ''}
-                onChange={(e) => updateFilter('content_policy', e.target.value || undefined)}
-              >
-                <option value="">Any</option>
-                {CONTENT_POLICY_OPTIONS.map(option => (
-                  <option key={option} value={option}>{option}</option>
-                ))}
-              </select>
-            </label>
-
             <label>
               Payment:
               <select
