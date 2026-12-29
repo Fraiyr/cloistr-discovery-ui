@@ -7,6 +7,7 @@ import { useRelayReconnect } from './lib/useRelayReconnect';
 import { RelayList, RelayMap, FilterBar, RecommendationWizard, CompareBar, CompareView } from './components';
 import type { Relay, RelayFilters } from './lib/types';
 import './App.css';
+import { latencyExplained } from './lib/probeLocation';
 
 type ViewMode = 'list' | 'map';
 
@@ -70,7 +71,9 @@ function AppContent() {
         <main className="main">
           <div className="page-header">
             <h1>Relay Discovery</h1>
-            <p className="tagline">Find your perfect Nostr relays</p>
+            <p className="tagline">
+              Relays are the servers that carry your Nostr posts. {latencyExplained()}
+            </p>
             <button className="btn btn-wizard" onClick={() => setShowWizard(true)}>
               Find Relays
             </button>

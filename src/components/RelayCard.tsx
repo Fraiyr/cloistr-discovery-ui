@@ -3,6 +3,7 @@ import type { Relay } from '../lib/types';
 import { useAuth } from '../lib/nostr';
 import { RelayActionRecovery } from './RelayActionRecovery';
 import { checkedAgo } from '../lib/checkedAgo';
+import { latencyExplained } from '../lib/probeLocation';
 
 interface RelayCardProps {
   relay: Relay;
@@ -116,7 +117,7 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
           <span className="health-dot" style={{ backgroundColor: healthColor() }} />
           <h3>{relay.name || relay.url}</h3>
         </div>
-        <div className="relay-latency">
+        <div className="relay-latency" title={latencyExplained()}>
           {relay.latency_ms}ms
         </div>
       </div>
