@@ -1,4 +1,4 @@
-import type { Relay, RelayFilters, RelayListResponse } from './types';
+import type { Relay, RelayFilters, RelayListResponse, RecommendationResponse } from './types';
 
 /**
  * Why a request to the directory failed, in words a visitor can act on.
@@ -62,6 +62,18 @@ export class DiscoveryAPI {
       throw new DirectoryError('server', response.status);
     }
 
+    return response.json();
+  }
+
+  /** Ranked relays a newcomer can use (GET /relays/recommend). */
+  async getRecommendations(params: { nips?: string; limit?: number }): Promise<RecommendationResponse> {
+    const q = new URLSearchParams();
+    if (params.nips) q.set('nips', params.nips);
+    if (params.limit) q.set('limit', String(params.limit));
+    const response = await get(`${this.baseUrl}/relays/recommend${q.toString() ? '?' + q.toString() : ''}`);
+    if (!response.ok) {
+      throw new DirectoryError('server', response.status);
+    }
     return response.json();
   }
 
