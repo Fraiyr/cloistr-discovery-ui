@@ -1,5 +1,11 @@
 import type { Relay, RelayFilters, RelayListResponse } from './types';
 
+/** The orders the server can apply to all matches (GET /relays sort/order). */
+export interface RelaySort {
+  by: 'latency' | 'uptime' | 'name';
+  order: 'asc' | 'desc';
+}
+
 /**
  * Why a request to the directory failed, in words a visitor can act on.
  * 'unreachable': the browser got no answer at all (offline, DNS, blocked).
@@ -44,7 +50,11 @@ export class DiscoveryAPI {
     this.baseUrl = baseUrl;
   }
 
-  async getRelays(filters?: RelayFilters): Promise<RelayListResponse> {
+  /**
+   * One page of matching relays. `sort` asks the server to order ALL matches
+   * before paging (spec R7/R16); the browser no longer sorts.
+   */
+  async getRelays(filters?: RelayFilters, sort?: RelaySort): Promise<RelayListResponse> {
     const params = new URLSearchParams();
 
     if (filters) {
@@ -53,6 +63,11 @@ export class DiscoveryAPI {
           params.append(key, String(value));
         }
       });
+    }
+
+    if (sort) {
+      params.set('sort', sort.by);
+      params.set('order', sort.order);
     }
 
     const url = `${this.baseUrl}/relays${params.toString() ? '?' + params.toString() : ''}`;
