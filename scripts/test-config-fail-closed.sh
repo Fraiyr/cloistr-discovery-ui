@@ -61,9 +61,10 @@ fetch \
   CLOISTR_RELAY_URL=wss://relay.test.example CLOISTR_SIGNER_URL=https://signer.test.example \
   CLOISTR_BLOSSOM_URL=https://files.test.example CLOISTR_DISCOVERY_URL=https://discover.test.example \
   CLOISTR_APP_URL=https://app.test.example CLOISTR_ENVIRONMENT=staging \
-  CLOISTR_BASE_DOMAIN=test.example CLOISTR_PUBLIC_RELAYS=wss://p.test.example
+  CLOISTR_BASE_DOMAIN=test.example CLOISTR_PUBLIC_RELAYS=wss://p.test.example \
+  CLOISTR_DISCOVERY_PROBE_LOCATION=our-test-server
 echo "with env: $body"
-want='window.__CLOISTR_CONFIG__={"relayUrl":"wss://relay.test.example","blossomUrl":"https://files.test.example","discoveryUrl":"https://discover.test.example","signerUrl":"https://signer.test.example","appUrl":"https://app.test.example","environment":"staging","baseDomain":"test.example","publicRelays":"wss://p.test.example"};'
+want='window.__CLOISTR_CONFIG__={"relayUrl":"wss://relay.test.example","blossomUrl":"https://files.test.example","discoveryUrl":"https://discover.test.example","signerUrl":"https://signer.test.example","appUrl":"https://app.test.example","environment":"staging","baseDomain":"test.example","publicRelays":"wss://p.test.example","probeLocation":"our-test-server"};'
 if [ "$body" != "$want" ]; then
   echo "FAIL: configured image does not serve the configured values"; fail=1
 fi

@@ -14,12 +14,13 @@ const CONTENT_POLICY_OPTIONS = ['anything', 'sfw', 'nsfw-allowed', 'nsfw-only'] 
 const PAYMENT_OPTIONS = ['free', 'paid'] as const;
 
 // Popular NIPs
-const POPULAR_NIPS = [
-  { nip: 50, label: 'Search' },
-  { nip: 42, label: 'Auth' },
-  { nip: 77, label: 'Negentropy' },
-  { nip: 59, label: 'Gift Wrap' },
-  { nip: 57, label: 'Zaps' },
+// R23: chips say what a person gets; the NIP number is in the tooltip only.
+export const POPULAR_NIPS = [
+  { nip: 50, label: 'Can search', title: 'You can search the posts it stores (NIP-50)' },
+  { nip: 42, label: 'Requires sign-in', title: 'Your app signs in before it can read or post here (NIP-42)' },
+  { nip: 77, label: 'Fast sync', title: 'Apps can catch up quickly by syncing only what changed (NIP-77)' },
+  { nip: 59, label: 'Private messages', title: 'Carries sealed private messages (NIP-59 gift wrap)' },
+  { nip: 57, label: 'Zaps', title: 'Carries Lightning tips, called zaps (NIP-57)' },
 ];
 
 export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
@@ -105,13 +106,14 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
       <div className="filter-section">
         <span className="filter-label">Features:</span>
         <div className="filter-chips">
-          {POPULAR_NIPS.map(({ nip, label }) => (
+          {POPULAR_NIPS.map(({ nip, label, title }) => (
             <button
               key={nip}
               className={`chip ${isNipActive(nip) ? 'active' : ''}`}
               onClick={() => toggleNip(nip)}
+              title={title}
             >
-              NIP-{nip} ({label})
+              {label}
             </button>
           ))}
         </div>
