@@ -17,6 +17,19 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
   const [pendingKind, setPendingKind] = useState<'add' | 'remove' | null>(null);
   const [signerError, setSignerError] = useState<unknown>(null);
   const [isRetrying, setIsRetrying] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+
+  // R24: copy the address for use in any Nostr app.
+  const handleCopy = async () => {
+    try {
+      if (!navigator.clipboard) throw new Error('no clipboard');
+      await navigator.clipboard.writeText(relay.url);
+      setCopyState('copied');
+    } catch {
+      setCopyState('failed');
+    }
+    setTimeout(() => setCopyState('idle'), 2000);
+  };
 
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const checked = e.target.checked;
@@ -100,7 +113,22 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
         </div>
       </div>
 
-      <p className="relay-url">{relay.url}</p>
+      <div className="relay-url-row">
+        <p className="relay-url">{relay.url}</p>
+        <button
+          type="button"
+          className="btn-copy"
+          onClick={handleCopy}
+          aria-label={`Copy address ${relay.url}`}
+        >
+          {copyState === 'copied' ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      {copyState === 'failed' && (
+        <p className="copy-failed" role="status">
+          Couldn't copy. Select the address above and copy it yourself.
+        </p>
+      )}
 
       {relay.description && (
         <p className="relay-description">{relay.description}</p>
