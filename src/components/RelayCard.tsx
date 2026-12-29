@@ -10,9 +10,18 @@ interface RelayCardProps {
   selected?: boolean;
   onSelect?: (relay: Relay, selected: boolean) => void;
   selectionDisabled?: boolean;
+  /** Opens the relay's detail panel (spec R25/R26). */
+  onOpenDetails?: (relay: Relay) => void;
 }
 
-export function RelayCard({ relay, selected, onSelect, selectionDisabled }: RelayCardProps) {
+export function RelayCard({ relay, selected, onSelect, selectionDisabled, onOpenDetails }: RelayCardProps) {
+  // A click anywhere on the card body opens the details, except on its own
+  // controls (compare checkbox, Add/Remove, recovery buttons, links).
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (!onOpenDetails) return;
+    if ((e.target as HTMLElement).closest('button, a, input, label, select, textarea')) return;
+    onOpenDetails(relay);
+  };
   const auth = useAuth();
   // Which relay-list action last failed, so Retry knows what to re-run.
   const [pendingKind, setPendingKind] = useState<'add' | 'remove' | null>(null);
@@ -99,7 +108,7 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
   };
 
   return (
-    <div className={`relay-card ${selected ? 'relay-card-selected' : ''}`}>
+    <div className={`relay-card ${selected ? 'relay-card-selected' : ''}`} onClick={handleCardClick}>
       {onSelect && (
         <label className="relay-checkbox">
           <input
@@ -115,7 +124,13 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
       <div className="relay-header">
         <div className="relay-title">
           <span className="health-dot" style={{ backgroundColor: healthColor() }} />
-          <h3>{relay.name || relay.url}</h3>
+          <h3>
+            {onOpenDetails ? (
+              <button type="button" className="relay-name-btn" onClick={() => onOpenDetails(relay)}>
+                {relay.name || relay.url}
+              </button>
+            ) : (relay.name || relay.url)}
+          </h3>
         </div>
         <div className="relay-latency" title={latencyExplained()}>
           {relay.latency_ms}ms

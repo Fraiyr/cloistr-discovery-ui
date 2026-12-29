@@ -1,4 +1,4 @@
-import type { Relay, RelayFilters, RelayListResponse } from './types';
+import type { Relay, RelayFilters, RelayListResponse, RelayHistory, OperatorRelays } from './types';
 
 /** The orders the server can apply to all matches (GET /relays sort/order). */
 export interface RelaySort {
@@ -77,6 +77,24 @@ export class DiscoveryAPI {
       throw new DirectoryError('server', response.status);
     }
 
+    return response.json();
+  }
+
+  /** Uptime over 24 h / 7 d / 30 d for one relay (spec R25). */
+  async getRelayHistory(url: string): Promise<RelayHistory> {
+    const response = await get(`${this.baseUrl}/relay/history/?url=${encodeURIComponent(url)}`);
+    if (!response.ok) {
+      throw new DirectoryError('server', response.status);
+    }
+    return response.json();
+  }
+
+  /** Every relay whose NIP-11 names this operator pubkey (spec R26). */
+  async getOperatorRelays(pubkey: string): Promise<OperatorRelays> {
+    const response = await get(`${this.baseUrl}/operators/${encodeURIComponent(pubkey)}/relays`);
+    if (!response.ok) {
+      throw new DirectoryError('server', response.status);
+    }
     return response.json();
   }
 
