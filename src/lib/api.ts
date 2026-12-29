@@ -1,4 +1,4 @@
-import type { Relay, RelayFilters, RelayListResponse, RelayHistory, OperatorRelays } from './types';
+import type { Relay, RelayFilters, RelayListResponse, RelayHistory, OperatorRelays, RecommendationResponse } from './types';
 
 /** The orders the server can apply to all matches (GET /relays sort/order). */
 export interface RelaySort {
@@ -92,6 +92,18 @@ export class DiscoveryAPI {
   /** Every relay whose NIP-11 names this operator pubkey (spec R26). */
   async getOperatorRelays(pubkey: string): Promise<OperatorRelays> {
     const response = await get(`${this.baseUrl}/operators/${encodeURIComponent(pubkey)}/relays`);
+    if (!response.ok) {
+      throw new DirectoryError('server', response.status);
+    }
+    return response.json();
+  }
+
+  /** Ranked relays a newcomer can use (GET /relays/recommend). */
+  async getRecommendations(params: { nips?: string; limit?: number }): Promise<RecommendationResponse> {
+    const q = new URLSearchParams();
+    if (params.nips) q.set('nips', params.nips);
+    if (params.limit) q.set('limit', String(params.limit));
+    const response = await get(`${this.baseUrl}/relays/recommend${q.toString() ? '?' + q.toString() : ''}`);
     if (!response.ok) {
       throw new DirectoryError('server', response.status);
     }

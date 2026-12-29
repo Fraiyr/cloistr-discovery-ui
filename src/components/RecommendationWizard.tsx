@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { api, plainError } from '../lib/api';
 import { useAuth } from '../lib/nostr';
-import type { Relay } from '../lib/types';
+import type { Relay, RelayFilters } from '../lib/types';
+
+/** A wizard result: the relay, plus whether it asks the app to sign in. */
+type Pick = Relay & { asksSignIn?: boolean };
 import { RelayActionRecovery } from './RelayActionRecovery';
 
 type UseCase = 'general' | 'developer' | 'creator';
@@ -19,7 +22,7 @@ export function RecommendationWizard({ isOpen, onClose }: Props) {
   const [useCase, setUseCase] = useState<UseCase | null>(null);
   const [performance, setPerformance] = useState<Performance | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
-  const [results, setResults] = useState<Relay[]>([]);
+  const [results, setResults] = useState<Pick[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [addingRelay, setAddingRelay] = useState<string | null>(null);
@@ -61,40 +64,28 @@ export function RecommendationWizard({ isOpen, onClose }: Props) {
     setError(null);
 
     try {
-      const filters: Record<string, string> = {
-        health: 'online',
-        limit: '50', // Fetch more to filter client-side
-      };
+      // Most limits on latency are applied here, on the server's ranking.
+      const maxLatency = performance === 'fastest' ? 200 : performance === 'balanced' ? 500 : Infinity;
+      const nips = useCase === 'developer' ? '50' : undefined; // search (NIP-50)
+      let picks: Pick[];
 
-      // Apply payment filter
-      if (payment === 'free') {
-        filters.payment = 'free';
-      } else if (payment === 'paid') {
-        filters.payment = 'paid';
-      }
-      // 'any' means no filter
-
-      // Apply use case specific filters
-      if (useCase === 'developer') {
-        filters.nips = '50'; // Search support (NIP-50)
-      }
-
-      const response = await api.getRelays(filters);
-      let filtered = response.relays || [];
-
-      // Filter by performance preference (client-side)
-      if (performance === 'fastest') {
-        filtered = filtered.filter(r => r.latency_ms > 0 && r.latency_ms < 200);
-      } else if (performance === 'balanced') {
-        filtered = filtered.filter(r => r.latency_ms > 0 && r.latency_ms < 500);
+      if (payment === 'paid') {
+        // The recommendations never include paid relays (a newcomer cannot
+        // use one without paying first). Someone who asks for paid relays
+        // gets the most reliable online ones, asked of the whole directory.
+        // `sort` is sent as-is; the server orders all matches (R7).
+        const paidQuery: RelayFilters & { sort: 'uptime' } = { health: 'online', payment: 'paid', nips, limit: 50, sort: 'uptime' };
+        const response = await api.getRelays(paidQuery);
+        picks = (response.relays || []).filter(r => r.latency_ms > 0 && r.latency_ms < maxLatency);
+      } else {
+        // R21: drawn from every relay the server ranks, not 50 arbitrary ones.
+        const response = await api.getRecommendations({ nips, limit: 50 });
+        picks = (response.recommendations || [])
+          .map(r => ({ ...r.relay, asksSignIn: r.asks_sign_in || r.relay.auth_required }))
+          .filter(r => r.latency_ms > 0 && r.latency_ms < maxLatency);
       }
 
-      // Sort by latency (fastest first)
-      const sorted = filtered
-        .filter(r => r.latency_ms > 0) // Only relays with known latency
-        .sort((a, b) => a.latency_ms - b.latency_ms);
-
-      setResults(sorted.slice(0, 5));
+      setResults(picks.slice(0, 5));
       setStep(4);
     } catch (err) {
       setError(plainError(err));
@@ -161,7 +152,7 @@ export function RecommendationWizard({ isOpen, onClose }: Props) {
 
   const paymentOptions = [
     { value: 'free' as Payment, label: 'Free Only', desc: 'No payment required' },
-    { value: 'any' as Payment, label: 'Any', desc: 'Free or paid is fine' },
+    { value: 'any' as Payment, label: 'Any', desc: 'No preference' },
     { value: 'paid' as Payment, label: 'Prefer Paid', desc: 'Often higher quality' },
   ];
 
@@ -263,6 +254,11 @@ export function RecommendationWizard({ isOpen, onClose }: Props) {
                             <span className="tag">Paid</span>
                           ) : (
                             <span className="tag">Free</span>
+                          )}
+                          {relay.asksSignIn && (
+                            <span className="tag" title="The relay asks your Nostr app to prove who you are before reading or posting. Most apps do this for you.">
+                              asks your app to sign in
+                            </span>
                           )}
                           {relay.supported_nips?.includes(50) && (
                             <span className="tag">Search</span>

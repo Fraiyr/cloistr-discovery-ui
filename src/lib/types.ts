@@ -98,3 +98,20 @@ export interface OperatorRelays {
   pubkey: string;
   relays: Relay[];
 }
+
+// GET /relays/recommend (spec R10/R21): relays a newcomer can use, ranked
+// by 7-day uptime then latency. Paid, restricted and app-only relays are
+// already dropped by the server.
+export interface RecommendedRelay {
+  relay: Relay;
+  score: number;
+  reasons: string[];
+  /** The relay requires NIP-42 auth: shown as "asks your app to sign in". */
+  asks_sign_in?: boolean;
+  uptime_7d?: number;
+}
+
+export interface RecommendationResponse {
+  recommendations: RecommendedRelay[];
+  total: number;
+}
