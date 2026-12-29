@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Relay, RelayFilters } from '../lib/types';
 import { api, plainError } from '../lib/api';
 import type { RelaySort } from '../lib/api';
@@ -30,6 +30,9 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
+  // Bumped whenever the list is reloaded (filters, sort, Try again), so a
+  // Show more page that was in flight for the old list is dropped.
+  const generation = useRef(0);
   // Bumped by Try again to ask once more with the same filters.
   const [attempt, setAttempt] = useState(0);
 
@@ -38,9 +41,11 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
     let cancelled = false;
 
     async function fetchRelays() {
+      generation.current += 1;
       setLoading(true);
       setError(null);
       setMoreError(null);
+      setLoadingMore(false);
 
       try {
         const response = await api.getRelays(filters, { by: sortField, order: sortOrder });
@@ -71,19 +76,23 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
 
   // Show more (R15): the next page in the same filters and order, added below.
   const showMore = async () => {
+    const gen = generation.current;
     setLoadingMore(true);
     setMoreError(null);
     try {
       const response = await api.getRelays(
         { ...filters, offset: relays.length }, { by: sortField, order: sortOrder });
-      const seen = new Set(relays.map(r => r.url));
-      const next = [...relays, ...(response.relays || []).filter(r => !seen.has(r.url))];
-      setRelays(next);
-      setTotal(Math.max(response.total ?? total, next.length));
+      if (gen !== generation.current) return; // the list was reloaded meanwhile
+      const page = response.relays || [];
+      setRelays(prev => {
+        const seen = new Set(prev.map(r => r.url));
+        return [...prev, ...page.filter(r => !seen.has(r.url))];
+      });
+      setTotal(t => Math.max(response.total ?? t, relays.length + page.length));
     } catch (err) {
-      setMoreError(plainError(err));
+      if (gen === generation.current) setMoreError(plainError(err));
     } finally {
-      setLoadingMore(false);
+      if (gen === generation.current) setLoadingMore(false);
     }
   };
 

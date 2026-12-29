@@ -65,3 +65,23 @@ describe('Show more', () => {
     await waitFor(() => expect(cards()).toBe(5));
   });
 });
+
+describe('Show more and a reload racing', () => {
+  it('drops a page that was loading when the sort changed', async () => {
+    let releaseOld: (r: Response) => void = () => {};
+    const oldPage = new Promise<Response>(res => { releaseOld = res; });
+    const nameList = () => Promise.resolve(new Response(JSON.stringify({
+      relays: [relay(70), relay(71)], total: 5 }), { status: 200 }));
+    stubFetch(page(0, 3, 5), () => oldPage, nameList);
+    render(<RelayList filters={{}} />);
+    await screen.findByText('Showing 3 of 5 relays');
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Name/ }));
+    await screen.findByText('Showing 2 of 5 relays');
+    releaseOld(new Response(JSON.stringify({ relays: [relay(3), relay(4)], total: 5 }), { status: 200 }));
+    await new Promise(r => setTimeout(r, 50));
+    const urls = [...document.querySelectorAll('.relay-card .relay-url')].map(e => e.textContent);
+    expect(urls).toEqual(['wss://r70.example', 'wss://r71.example']);
+    expect(screen.getByRole('button', { name: 'Show more' })).not.toBeDisabled();
+  });
+});
