@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RelayFilters } from '../lib/types';
 
 interface FilterBarProps {
@@ -14,6 +14,9 @@ const CONTENT_POLICY_OPTIONS = ['anything', 'sfw', 'nsfw-allowed', 'nsfw-only'] 
 const PAYMENT_OPTIONS = ['free', 'paid'] as const;
 
 // Popular NIPs
+// Ask the API only once typing pauses (spec discovery-core R17).
+export const SEARCH_DEBOUNCE_MS = 300;
+
 const POPULAR_NIPS = [
   { nip: 50, label: 'Search' },
   { nip: 42, label: 'Auth' },
@@ -24,10 +27,13 @@ const POPULAR_NIPS = [
 
 export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState(filters.search ?? '');
+  // The timer reads the newest filters, so a chip clicked while typing is kept.
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
 
   const updateFilter = (key: keyof RelayFilters, value: string | undefined) => {
-    const newFilters = { ...filters };
+    const newFilters = { ...filtersRef.current };
     if (value === undefined || value === '') {
       delete newFilters[key];
     } else {
@@ -35,6 +41,13 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
     }
     onFilterChange(newFilters);
   };
+
+  useEffect(() => {
+    if (searchText === (filtersRef.current.search ?? '')) return;
+    const timer = setTimeout(() => updateFilter('search', searchText || undefined), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText]);
 
   const toggleNip = (nip: number) => {
     const current = filters.nips?.split(',').filter(Boolean) || [];
@@ -72,10 +85,7 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
           type="text"
           placeholder="Search relays..."
           value={searchText}
-          onChange={(e) => {
-            setSearchText(e.target.value);
-            updateFilter('search', e.target.value || undefined);
-          }}
+          onChange={(e) => setSearchText(e.target.value)}
         />
         {hasActiveFilters() && (
           <button className="clear-btn" onClick={clearFilters}>
