@@ -28,6 +28,8 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
   const [error, setError] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('latency');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
   // Bumped by Try again to ask once more with the same filters.
   const [attempt, setAttempt] = useState(0);
 
@@ -38,6 +40,7 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
     async function fetchRelays() {
       setLoading(true);
       setError(null);
+      setMoreError(null);
 
       try {
         const response = await api.getRelays(filters, { by: sortField, order: sortOrder });
@@ -65,6 +68,24 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
       cancelled = true;
     };
   }, [filters, attempt, sortField, sortOrder]);
+
+  // Show more (R15): the next page in the same filters and order, added below.
+  const showMore = async () => {
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const response = await api.getRelays(
+        { ...filters, offset: relays.length }, { by: sortField, order: sortOrder });
+      const seen = new Set(relays.map(r => r.url));
+      const next = [...relays, ...(response.relays || []).filter(r => !seen.has(r.url))];
+      setRelays(next);
+      setTotal(Math.max(response.total ?? total, next.length));
+    } catch (err) {
+      setMoreError(plainError(err));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   // Each field's first click gives the useful end first: fastest, most
   // reliable, A to Z. The server's defaults match.
@@ -145,6 +166,15 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
               />
             ))}
           </div>
+
+          {relays.length < total && (
+            <div className="show-more">
+              {moreError && <p className="error-message" role="alert">{moreError}</p>}
+              <button className="btn" onClick={showMore} disabled={loadingMore}>
+                {loadingMore ? 'Loading more...' : moreError ? 'Try again' : 'Show more'}
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>
