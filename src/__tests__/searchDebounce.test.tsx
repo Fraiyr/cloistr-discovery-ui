@@ -28,7 +28,7 @@ describe('search box', () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     await userEvent.type(screen.getByPlaceholderText(/search relays/i), 'nos');
-    await userEvent.click(screen.getByRole('button', { name: /NIP-50/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Can search' }));
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ health: 'online', nips: '50', search: 'nos' }));
   });
 });

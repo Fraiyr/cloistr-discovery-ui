@@ -3,6 +3,7 @@ import type { Relay, RelayFilters } from '../lib/types';
 import { api, plainError } from '../lib/api';
 import type { RelaySort } from '../lib/api';
 import { RelayCard } from './RelayCard';
+import { RelayDetail } from './RelayDetail';
 
 interface RelayListProps {
   filters: RelayFilters;
@@ -35,6 +36,7 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
   const generation = useRef(0);
   // Bumped by Try again to ask once more with the same filters.
   const [attempt, setAttempt] = useState(0);
+  const [detail, setDetail] = useState<Relay | null>(null);
 
   // Fetch relays when filters change
   useEffect(() => {
@@ -167,6 +169,7 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
                 key={relay.url}
                 relay={relay}
                 selected={selectedRelays?.some(r => r.url === relay.url)}
+                onOpenDetails={setDetail}
                 onSelect={onSelectRelay}
                 selectionDisabled={
                   maxSelection !== undefined &&
@@ -186,6 +189,7 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
           )}
         </>
       )}
+      {detail && <RelayDetail relay={detail} onClose={() => setDetail(null)} />}
     </div>
   );
 }

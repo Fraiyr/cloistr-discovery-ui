@@ -1,22 +1,53 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Relay } from '../lib/types';
 import { useAuth } from '../lib/nostr';
 import { RelayActionRecovery } from './RelayActionRecovery';
 import { checkedAgo } from '../lib/checkedAgo';
+import { latencyExplained } from '../lib/probeLocation';
 
 interface RelayCardProps {
   relay: Relay;
   selected?: boolean;
   onSelect?: (relay: Relay, selected: boolean) => void;
   selectionDisabled?: boolean;
+  /** Opens the relay's detail panel (spec R25/R26). */
+  onOpenDetails?: (relay: Relay) => void;
 }
 
-export function RelayCard({ relay, selected, onSelect, selectionDisabled }: RelayCardProps) {
+export function RelayCard({ relay, selected, onSelect, selectionDisabled, onOpenDetails }: RelayCardProps) {
+  // A click anywhere on the card body opens the details, except on its own
+  // controls (compare checkbox, Add/Remove, recovery buttons, links).
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (!onOpenDetails) return;
+    if ((e.target as HTMLElement).closest('button, a, input, label, select, textarea')) return;
+    onOpenDetails(relay);
+  };
   const auth = useAuth();
   // Which relay-list action last failed, so Retry knows what to re-run.
   const [pendingKind, setPendingKind] = useState<'add' | 'remove' | null>(null);
   const [signerError, setSignerError] = useState<unknown>(null);
   const [isRetrying, setIsRetrying] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+
+  // R24: copy the address for use in any Nostr app.
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
+  const handleCopy = async () => {
+    // A new try replaces the last one's message and its timer.
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = null;
+    setCopyState('idle');
+    try {
+      if (!navigator.clipboard) throw new Error('no clipboard');
+      await navigator.clipboard.writeText(relay.url);
+      setCopyState('copied');
+      // "Copied" fades after two seconds; a failure stays until the next try.
+      copyTimer.current = setTimeout(() => setCopyState('idle'), 2000);
+    } catch {
+      setCopyState('failed');
+    }
+  };
+
 
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const checked = e.target.checked;
@@ -77,7 +108,7 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
   };
 
   return (
-    <div className={`relay-card ${selected ? 'relay-card-selected' : ''}`}>
+    <div className={`relay-card ${selected ? 'relay-card-selected' : ''}`} onClick={handleCardClick}>
       {onSelect && (
         <label className="relay-checkbox">
           <input
@@ -93,14 +124,40 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
       <div className="relay-header">
         <div className="relay-title">
           <span className="health-dot" style={{ backgroundColor: healthColor() }} />
-          <h3>{relay.name || relay.url}</h3>
+          <h3>
+            {onOpenDetails ? (
+              <button type="button" className="relay-name-btn" onClick={() => onOpenDetails(relay)}>
+                {relay.name || relay.url}
+              </button>
+            ) : (relay.name || relay.url)}
+          </h3>
         </div>
-        <div className="relay-latency">
+        <div className="relay-latency" title={latencyExplained()}>
           {relay.latency_ms}ms
         </div>
       </div>
 
-      <p className="relay-url">{relay.url}</p>
+      <div className="relay-url-row">
+        <p className="relay-url">{relay.url}</p>
+        <button
+          type="button"
+          className="btn-copy"
+          onClick={handleCopy}
+          aria-label={`Copy address ${relay.url}`}
+        >
+          {copyState === 'copied' ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      {/* Always present, so screen readers announce what changes in it:
+          the button's aria-label hides its own "Copied" text. */}
+      <div role="status" className="copy-status">
+        {copyState === 'copied' && <span className="sr-only">Address copied</span>}
+        {copyState === 'failed' && (
+          <p className="copy-failed">
+            Couldn't copy. Select the address above and copy it yourself.
+          </p>
+        )}
+      </div>
 
       {relay.description && (
         <p className="relay-description">{relay.description}</p>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RelayFilters } from '../lib/types';
+import { useNarrow } from '../lib/useNarrow';
 
 interface FilterBarProps {
   filters: RelayFilters;
@@ -14,16 +15,16 @@ const HEALTH_OPTIONS = ['online', 'degraded', 'offline'] as const;
 // NIP-11 only says whether payment is required, so the API can answer only these.
 const PAYMENT_OPTIONS = ['free', 'paid'] as const;
 
-// Popular NIPs
 // Ask the API only once typing pauses (spec discovery-core R17).
 export const SEARCH_DEBOUNCE_MS = 300;
 
-const POPULAR_NIPS = [
-  { nip: 50, label: 'Search' },
-  { nip: 42, label: 'Auth' },
-  { nip: 77, label: 'Negentropy' },
-  { nip: 59, label: 'Gift Wrap' },
-  { nip: 57, label: 'Zaps' },
+// R23: chips say what a person gets; the NIP number is in the tooltip only.
+export const POPULAR_NIPS = [
+  { nip: 50, label: 'Can search', title: 'You can search the posts it stores (NIP-50)' },
+  { nip: 42, label: 'Supports sign-in', title: 'Your app can sign in to this relay; some relays only allow signed-in apps (NIP-42)' },
+  { nip: 77, label: 'Fast sync', title: 'Apps can catch up quickly by syncing only what changed (NIP-77)' },
+  { nip: 59, label: 'Private messages', title: 'Carries sealed private messages (NIP-59 gift wrap)' },
+  { nip: 57, label: 'Zaps', title: 'Carries Lightning tips, called zaps (NIP-57)' },
 ];
 
 export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
@@ -32,6 +33,14 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
   // The timer reads the newest filters, so a chip clicked while typing is kept.
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
+  // R32: on a phone the feature chips and advanced filters fold behind a
+  // Filters button so the first relay card is on the first screen. Search
+  // and health stay visible.
+  const narrow = useNarrow();
+  const [showFolded, setShowFolded] = useState(false);
+  const foldedActive = (filters.nips ? filters.nips.split(',').filter(Boolean).length : 0)
+    + (filters.payment ? 1 : 0);
+  const folded = narrow && !showFolded;
 
   const updateFilter = (key: keyof RelayFilters, value: string | undefined) => {
     const newFilters = { ...filtersRef.current };
@@ -112,48 +121,64 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
         </div>
       </div>
 
-      {/* NIP chips */}
-      <div className="filter-section">
-        <span className="filter-label">Features:</span>
-        <div className="filter-chips">
-          {POPULAR_NIPS.map(({ nip, label }) => (
-            <button
-              key={nip}
-              className={`chip ${isNipActive(nip) ? 'active' : ''}`}
-              onClick={() => toggleNip(nip)}
-            >
-              NIP-{nip} ({label})
-            </button>
-          ))}
-        </div>
-      </div>
+      {narrow && (
+        <button
+          type="button"
+          className="filters-fold-toggle"
+          aria-expanded={showFolded}
+          onClick={() => setShowFolded(v => !v)}
+        >
+          {showFolded ? 'Hide filters' : 'Filters'}{foldedActive > 0 ? ` (${foldedActive})` : ''}
+        </button>
+      )}
 
-      {/* Advanced filters toggle */}
-      <button
-        className="advanced-toggle"
-        onClick={() => setShowAdvanced(!showAdvanced)}
-      >
-        {showAdvanced ? 'Hide' : 'Show'} advanced filters
-      </button>
-
-      {/* Advanced filters */}
-      {showAdvanced && (
-        <div className="advanced-filters">
-          <div className="filter-row">
-            <label>
-              Payment:
-              <select
-                value={filters.payment || ''}
-                onChange={(e) => updateFilter('payment', e.target.value || undefined)}
-              >
-                <option value="">Any</option>
-                {PAYMENT_OPTIONS.map(option => (
-                  <option key={option} value={option}>{option}</option>
-                ))}
-              </select>
-            </label>
+      {!folded && (
+        <>
+          {/* NIP chips */}
+          <div className="filter-section">
+            <span className="filter-label">Features:</span>
+            <div className="filter-chips">
+              {POPULAR_NIPS.map(({ nip, label, title }) => (
+                <button
+                  key={nip}
+                  className={`chip ${isNipActive(nip) ? 'active' : ''}`}
+                  onClick={() => toggleNip(nip)}
+                  title={title}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+
+          {/* Advanced filters toggle */}
+          <button
+            className="advanced-toggle"
+            onClick={() => setShowAdvanced(!showAdvanced)}
+          >
+            {showAdvanced ? 'Hide' : 'Show'} advanced filters
+          </button>
+
+          {/* Advanced filters */}
+          {showAdvanced && (
+            <div className="advanced-filters">
+              <div className="filter-row">
+                <label>
+                  Payment:
+                  <select
+                    value={filters.payment || ''}
+                    onChange={(e) => updateFilter('payment', e.target.value || undefined)}
+                  >
+                    <option value="">Any</option>
+                    {PAYMENT_OPTIONS.map(option => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

@@ -319,6 +319,17 @@ a:hover {
   margin-bottom: 1.5rem;
 }
 
+.filters-fold-toggle {
+  display: block;
+  margin-top: 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
 .search-box {
   display: flex;
   gap: 1rem;
@@ -555,6 +566,48 @@ a:hover {
   color: var(--color-text-muted);
   font-size: 0.875rem;
   font-family: monospace;
+}
+
+.relay-url-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem 0;
+}
+
+.relay-url-row .relay-url {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-copy {
+  flex: none;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.copy-failed {
+  margin: -0.5rem 0 0.75rem 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
 }
 
 .relay-url {
@@ -1452,6 +1505,68 @@ a:hover {
 }
 
 /* Compare View Modal */
+.relay-card {
+  cursor: default;
+}
+
+.relay-name-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.relay-name-btn:hover,
+.relay-name-btn:focus-visible {
+  text-decoration: underline;
+}
+
+.compare-modal.relay-detail {
+  max-width: 640px;
+}
+
+.relay-detail-content {
+  padding: 1rem 1.5rem 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.relay-detail-content h3 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.relay-detail-facts,
+.relay-detail-operator {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.relay-detail-uptime {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.relay-detail-uptime dt {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.relay-detail-uptime dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.relay-detail-others {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
 .compare-overlay {
   position: fixed;
   inset: 0;
