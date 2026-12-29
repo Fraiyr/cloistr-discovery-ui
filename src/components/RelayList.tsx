@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Relay, RelayFilters } from '../lib/types';
 import { api, plainError } from '../lib/api';
 import type { RelaySort } from '../lib/api';
@@ -28,6 +28,11 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
   const [error, setError] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('latency');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
+  // Bumped whenever the list is reloaded (filters, sort, Try again), so a
+  // Show more page that was in flight for the old list is dropped.
+  const generation = useRef(0);
   // Bumped by Try again to ask once more with the same filters.
   const [attempt, setAttempt] = useState(0);
 
@@ -36,8 +41,11 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
     let cancelled = false;
 
     async function fetchRelays() {
+      generation.current += 1;
       setLoading(true);
       setError(null);
+      setMoreError(null);
+      setLoadingMore(false);
 
       try {
         const response = await api.getRelays(filters, { by: sortField, order: sortOrder });
@@ -65,6 +73,28 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
       cancelled = true;
     };
   }, [filters, attempt, sortField, sortOrder]);
+
+  // Show more (R15): the next page in the same filters and order, added below.
+  const showMore = async () => {
+    const gen = generation.current;
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const response = await api.getRelays(
+        { ...filters, offset: relays.length }, { by: sortField, order: sortOrder });
+      if (gen !== generation.current) return; // the list was reloaded meanwhile
+      const page = response.relays || [];
+      setRelays(prev => {
+        const seen = new Set(prev.map(r => r.url));
+        return [...prev, ...page.filter(r => !seen.has(r.url))];
+      });
+      setTotal(t => Math.max(response.total ?? t, relays.length + page.length));
+    } catch (err) {
+      if (gen === generation.current) setMoreError(plainError(err));
+    } finally {
+      if (gen === generation.current) setLoadingMore(false);
+    }
+  };
 
   // Each field's first click gives the useful end first: fastest, most
   // reliable, A to Z. The server's defaults match.
@@ -145,6 +175,15 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
               />
             ))}
           </div>
+
+          {relays.length < total && (
+            <div className="show-more">
+              {moreError && <p className="error-message" role="alert">{moreError}</p>}
+              <button className="btn" onClick={showMore} disabled={loadingMore}>
+                {loadingMore ? 'Loading more...' : moreError ? 'Try again' : 'Show more'}
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>
