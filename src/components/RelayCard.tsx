@@ -109,12 +109,6 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
         {relay.atmosphere && (
           <span className="tag tag-atmosphere">{relay.atmosphere}</span>
         )}
-        {relay.moderation && relay.moderation !== 'unmoderated' && (
-          <span className="tag tag-moderation">{relay.moderation} moderation</span>
-        )}
-        {relay.content_policy && relay.content_policy !== 'anything' && (
-          <span className="tag tag-content">{relay.content_policy}</span>
-        )}
       </div>
 
       <div className="relay-nips">

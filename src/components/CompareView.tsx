@@ -158,26 +158,6 @@ export function CompareView({ relays, isOpen, onClose }: Props) {
               ))}
             </div>
 
-            {/* Moderation */}
-            <div className="compare-row">
-              <div className="compare-label">Moderation</div>
-              {relays.map((relay) => (
-                <div key={relay.url} className="compare-cell">
-                  {relay.moderation || 'unknown'}
-                </div>
-              ))}
-            </div>
-
-            {/* Content Policy */}
-            <div className="compare-row">
-              <div className="compare-label">Content</div>
-              {relays.map((relay) => (
-                <div key={relay.url} className="compare-cell">
-                  {relay.content_policy || 'unknown'}
-                </div>
-              ))}
-            </div>
-
             {/* Payment */}
             <div className="compare-row">
               <div className="compare-label">Payment</div>
@@ -293,16 +273,6 @@ export function CompareView({ relays, isOpen, onClose }: Props) {
                   <span className="compare-mobile-value">
                     {relay.supported_nips?.length || 0} supported
                   </span>
-                </div>
-
-                <div className="compare-mobile-attr">
-                  <span className="compare-mobile-label">Moderation</span>
-                  <span className="compare-mobile-value">{relay.moderation || 'unknown'}</span>
-                </div>
-
-                <div className="compare-mobile-attr">
-                  <span className="compare-mobile-label">Content</span>
-                  <span className="compare-mobile-value">{relay.content_policy || 'unknown'}</span>
                 </div>
 
                 <div className="compare-mobile-attr">

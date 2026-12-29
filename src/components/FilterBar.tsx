@@ -8,8 +8,9 @@ interface FilterBarProps {
 
 // Common filter options
 const HEALTH_OPTIONS = ['online', 'degraded', 'offline'] as const;
-const MODERATION_OPTIONS = ['unmoderated', 'light', 'active', 'strict'] as const;
-const CONTENT_POLICY_OPTIONS = ['anything', 'sfw', 'nsfw-allowed', 'nsfw-only'] as const;
+// No moderation or content-policy filter: nothing supplies that data since
+// the move to Kind 30072, so those filters could only ever return nothing
+// (spec discovery-core R18). Bring them back with a data source.
 // NIP-11 only says whether payment is required, so the API can answer only these.
 const PAYMENT_OPTIONS = ['free', 'paid'] as const;
 
@@ -129,32 +130,6 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
       {showAdvanced && (
         <div className="advanced-filters">
           <div className="filter-row">
-            <label>
-              Moderation:
-              <select
-                value={filters.moderation || ''}
-                onChange={(e) => updateFilter('moderation', e.target.value || undefined)}
-              >
-                <option value="">Any</option>
-                {MODERATION_OPTIONS.map(option => (
-                  <option key={option} value={option}>{option}</option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Content Policy:
-              <select
-                value={filters.content_policy || ''}
-                onChange={(e) => updateFilter('content_policy', e.target.value || undefined)}
-              >
-                <option value="">Any</option>
-                {CONTENT_POLICY_OPTIONS.map(option => (
-                  <option key={option} value={option}>{option}</option>
-                ))}
-              </select>
-            </label>
-
             <label>
               Payment:
               <select
