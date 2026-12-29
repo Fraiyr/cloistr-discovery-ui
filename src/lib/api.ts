@@ -1,5 +1,39 @@
 import type { Relay, RelayFilters, RelayListResponse } from './types';
 
+/**
+ * Why a request to the directory failed, in words a visitor can act on.
+ * 'unreachable': the browser got no answer at all (offline, DNS, blocked).
+ * 'server': the directory answered with an error status.
+ */
+export class DirectoryError extends Error {
+  readonly kind: 'unreachable' | 'server';
+  readonly status?: number;
+
+  constructor(kind: 'unreachable' | 'server', status?: number) {
+    super(kind === 'unreachable'
+      ? "Couldn't reach the relay directory. Check your connection, then try again."
+      : "The relay directory isn't answering right now. Try again in a minute.");
+    this.name = 'DirectoryError';
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+/** Plain words for any failure while loading relays. */
+export function plainError(err: unknown): string {
+  return err instanceof DirectoryError ? err.message : new DirectoryError('server').message;
+}
+
+async function get(url: string): Promise<Response> {
+  let response: Response;
+  try {
+    response = await fetch(url);
+  } catch {
+    throw new DirectoryError('unreachable');
+  }
+  return response;
+}
+
 // Use relative path since UI and API are on the same domain via path-based routing
 const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
 
@@ -22,10 +56,10 @@ export class DiscoveryAPI {
     }
 
     const url = `${this.baseUrl}/relays${params.toString() ? '?' + params.toString() : ''}`;
-    const response = await fetch(url);
+    const response = await get(url);
 
     if (!response.ok) {
-      throw new Error(`API error: ${response.status} ${response.statusText}`);
+      throw new DirectoryError('server', response.status);
     }
 
     return response.json();
@@ -33,14 +67,14 @@ export class DiscoveryAPI {
 
   async getRelay(url: string): Promise<Relay | null> {
     const encoded = encodeURIComponent(url);
-    const response = await fetch(`${this.baseUrl}/relay/${encoded}`);
+    const response = await get(`${this.baseUrl}/relay/${encoded}`);
 
     if (response.status === 404) {
       return null;
     }
 
     if (!response.ok) {
-      throw new Error(`API error: ${response.status} ${response.statusText}`);
+      throw new DirectoryError('server', response.status);
     }
 
     return response.json();

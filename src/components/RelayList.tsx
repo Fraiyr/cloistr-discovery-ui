@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import type { Relay, RelayFilters } from '../lib/types';
-import { api } from '../lib/api';
+import { api, plainError } from '../lib/api';
 import { RelayCard } from './RelayCard';
 
 interface RelayListProps {
@@ -19,6 +19,8 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
   const [error, setError] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('latency_ms');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
+  // Bumped by Try again to ask once more with the same filters.
+  const [attempt, setAttempt] = useState(0);
 
   // Fetch relays when filters change
   useEffect(() => {
@@ -35,7 +37,7 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to fetch relays');
+          setError(plainError(err));
           setRelays([]);
         }
       } finally {
@@ -50,7 +52,7 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
     return () => {
       cancelled = true;
     };
-  }, [filters]);
+  }, [filters, attempt]);
 
   const sortedRelays = useMemo(() => {
     const list = [...relays];
@@ -135,7 +137,7 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
     <div className="relay-list">
       <div className="relay-list-header">
         <div className="relay-count">
-          {loading ? 'Loading...' : `${relays.length} relays`}
+          {loading ? 'Loading...' : error ? '' : `${relays.length} relays`}
         </div>
         <div className="sort-controls">
           <span className="sort-label">Sort by:</span>
@@ -146,9 +148,12 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
         </div>
       </div>
 
-      {error && (
-        <div className="error-message">
-          {error}
+      {error && !loading && (
+        <div className="error-message could-not-reach" role="alert">
+          <p>{error}</p>
+          <button className="btn" onClick={() => setAttempt(n => n + 1)}>
+            Try again
+          </button>
         </div>
       )}
 
