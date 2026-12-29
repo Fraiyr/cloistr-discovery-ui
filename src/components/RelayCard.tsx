@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Relay } from '../lib/types';
 import { useAuth } from '../lib/nostr';
 import { RelayActionRecovery } from './RelayActionRecovery';
+import { checkedAgo } from '../lib/checkedAgo';
 
 interface RelayCardProps {
   relay: Relay;
@@ -150,6 +151,11 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
                 <span>{relay.uptime_percent.toFixed(1)}% uptime</span>
               )}
               <span className="payment-badge">{relay.payment_required ? 'paid' : 'free'}</span>
+              {checkedAgo(relay.last_checked) && (
+                <span className="relay-checked" title={relay.last_checked}>
+                  {checkedAgo(relay.last_checked)}
+                </span>
+              )}
             </div>
 
             {auth.state.pubkey && (
