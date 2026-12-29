@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Relay } from '../lib/types';
 import { useAuth } from '../lib/nostr';
 import { RelayActionRecovery } from './RelayActionRecovery';
@@ -20,16 +20,24 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   // R24: copy the address for use in any Nostr app.
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
   const handleCopy = async () => {
+    // A new try replaces the last one's message and its timer.
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = null;
+    setCopyState('idle');
     try {
       if (!navigator.clipboard) throw new Error('no clipboard');
       await navigator.clipboard.writeText(relay.url);
       setCopyState('copied');
+      // "Copied" fades after two seconds; a failure stays until the next try.
+      copyTimer.current = setTimeout(() => setCopyState('idle'), 2000);
     } catch {
       setCopyState('failed');
     }
-    setTimeout(() => setCopyState('idle'), 2000);
   };
+
 
   const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const checked = e.target.checked;
@@ -124,11 +132,16 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
           {copyState === 'copied' ? 'Copied' : 'Copy'}
         </button>
       </div>
-      {copyState === 'failed' && (
-        <p className="copy-failed" role="status">
-          Couldn't copy. Select the address above and copy it yourself.
-        </p>
-      )}
+      {/* Always present, so screen readers announce what changes in it:
+          the button's aria-label hides its own "Copied" text. */}
+      <div role="status" className="copy-status">
+        {copyState === 'copied' && <span className="sr-only">Address copied</span>}
+        {copyState === 'failed' && (
+          <p className="copy-failed">
+            Couldn't copy. Select the address above and copy it yourself.
+          </p>
+        )}
+      </div>
 
       {relay.description && (
         <p className="relay-description">{relay.description}</p>

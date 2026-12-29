@@ -3,7 +3,7 @@
  * relay's address for use in a Nostr app.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RelayCard } from '../components/RelayCard';
 
@@ -17,7 +17,7 @@ const relay = {
   payment_required: false, auth_required: false,
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('Copy address', () => {
   it('copies the address and says Copied', async () => {
@@ -36,5 +36,47 @@ describe('Copy address', () => {
     await user.click(screen.getByRole('button', { name: /copy address/i }));
     expect(await screen.findByText(/couldn't copy/i)).toBeInTheDocument();
     expect(screen.queryByText(/NotAllowedError/)).toBeNull();
+  });
+
+  // Review (cloistr-pr): the aria-label hid "Copied" from screen readers.
+  it('announces the copy in an always-present status region', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    render(<RelayCard relay={relay} />);
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    await user.click(screen.getByRole('button', { name: /copy address/i }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Address copied');
+  });
+
+  // Review: the failure message vanished after two seconds.
+  it('keeps the failure message until the next try', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('NotAllowedError')).mockResolvedValue();
+    render(<RelayCard relay={relay} />);
+    await user.click(screen.getByRole('button', { name: /copy address/i }));
+    expect(await screen.findByText(/couldn't copy/i)).toBeInTheDocument();
+    await act(async () => { vi.advanceTimersByTime(5000); });
+    expect(screen.getByText(/couldn't copy/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /copy address/i }));
+    expect(await screen.findByText('Copied')).toBeInTheDocument();
+    expect(screen.queryByText(/couldn't copy/i)).toBeNull();
+  });
+
+  // Review: an old timer cut a second click's "Copied" short.
+  it('gives a second click its own full two seconds of "Copied"', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    render(<RelayCard relay={relay} />);
+    const button = screen.getByRole('button', { name: /copy address/i });
+    await user.click(button);
+    await act(async () => { vi.advanceTimersByTime(1500); });
+    await user.click(button);
+    await act(async () => { vi.advanceTimersByTime(1000); }); // 2.5 s after the first click
+    expect(button).toHaveTextContent('Copied');
+    await act(async () => { vi.advanceTimersByTime(1500); });
+    expect(button).toHaveTextContent('Copy');
   });
 });
