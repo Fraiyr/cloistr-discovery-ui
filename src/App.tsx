@@ -7,8 +7,9 @@ import { useRelayReconnect } from './lib/useRelayReconnect';
 import { RelayList, RelayMap, FilterBar, RecommendationWizard, CompareBar, CompareView } from './components';
 import type { Relay, RelayFilters } from './lib/types';
 import './App.css';
+import { MyRelays } from './components/MyRelays';
 
-type ViewMode = 'list' | 'map';
+type ViewMode = 'list' | 'map' | 'mine';
 
 // Signer comes from runtime config; the shared components default to the
 // production signer when no URL is passed.
@@ -31,6 +32,8 @@ function AppContent() {
   useRelayReconnect();
   const [showWizard, setShowWizard] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
+  // Signing out while on My relays falls back to the list.
+  const view: ViewMode = viewMode === 'mine' && !auth.state.pubkey ? 'list' : viewMode;
   const [selectedRelays, setSelectedRelays] = useState<Relay[]>([]);
   const [showCompare, setShowCompare] = useState(false);
 
@@ -79,7 +82,7 @@ function AppContent() {
 
           <div className="view-toggle">
             <button
-              className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+              className={`view-toggle-btn ${view === 'list' ? 'active' : ''}`}
               onClick={() => setViewMode('list')}
             >
               List
@@ -90,9 +93,18 @@ function AppContent() {
             >
               Map
             </button>
+            {auth.state.pubkey && (
+              <button
+                className={`view-toggle-btn ${viewMode === 'mine' ? 'active' : ''}`}
+                onClick={() => setViewMode('mine')}
+              >
+                My relays{auth.state.relayListStatus === 'loaded' || !auth.state.relayListStatus
+                  ? ` (${auth.state.relayList.length})` : ''}
+              </button>
+            )}
           </div>
 
-          {viewMode === 'list' && (
+          {view === 'list' && (
             <RelayList
               filters={filters}
               selectedRelays={selectedRelays}
@@ -103,6 +115,7 @@ function AppContent() {
           {viewMode === 'map' && (
             <RelayMap filters={filters} />
           )}
+          {view === 'mine' && <MyRelays />}
         </main>
 
         <Footer />
