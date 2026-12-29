@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../lib/api';
+import { api, plainError } from '../lib/api';
 import { useAuth } from '../lib/nostr';
 import type { Relay } from '../lib/types';
 import { RelayActionRecovery } from './RelayActionRecovery';
@@ -97,7 +97,7 @@ export function RecommendationWizard({ isOpen, onClose }: Props) {
       setResults(sorted.slice(0, 5));
       setStep(4);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch recommendations');
+      setError(plainError(err));
     } finally {
       setLoading(false);
     }

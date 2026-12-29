@@ -1776,3 +1776,16 @@ a:hover {
     justify-content: flex-end;
   }
 }
+
+/* Could-not-reach panel: the message and a way to ask again. */
+.could-not-reach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.could-not-reach p {
+  margin: 0;
+}

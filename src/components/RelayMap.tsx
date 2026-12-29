@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { api } from '../lib/api';
+import { api, plainError } from '../lib/api';
 import { useAuth } from '../lib/nostr';
 import { getCountryCoordinates, getCountryName } from '../lib/countries';
 import type { Relay, RelayFilters } from '../lib/types';
@@ -100,7 +100,7 @@ export function RelayMap({ filters }: Props) {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load relays');
+          setError(plainError(err));
         }
       } finally {
         if (!cancelled) {
