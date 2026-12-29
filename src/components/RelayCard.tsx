@@ -23,6 +23,8 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
     onSelect?.(relay, checked);
   };
 
+  const checked = checkedAgo(relay.last_checked);
+
   const healthColor = () => {
     switch (relay.health) {
       case 'online': return 'var(--cloistr-success)';
@@ -151,9 +153,9 @@ export function RelayCard({ relay, selected, onSelect, selectionDisabled }: Rela
                 <span>{relay.uptime_percent.toFixed(1)}% uptime</span>
               )}
               <span className="payment-badge">{relay.payment_required ? 'paid' : 'free'}</span>
-              {checkedAgo(relay.last_checked) && (
+              {checked && (
                 <span className="relay-checked" title={relay.last_checked}>
-                  {checkedAgo(relay.last_checked)}
+                  {checked}
                 </span>
               )}
             </div>
