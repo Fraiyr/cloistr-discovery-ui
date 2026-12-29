@@ -6,11 +6,16 @@ import type { Relay, RelayFilters, RelayListResponse } from './types';
  * 'server': the directory answered with an error status.
  */
 export class DirectoryError extends Error {
-  constructor(readonly kind: 'unreachable' | 'server', readonly status?: number) {
+  readonly kind: 'unreachable' | 'server';
+  readonly status?: number;
+
+  constructor(kind: 'unreachable' | 'server', status?: number) {
     super(kind === 'unreachable'
       ? "Couldn't reach the relay directory. Check your connection, then try again."
       : "The relay directory isn't answering right now. Try again in a minute.");
     this.name = 'DirectoryError';
+    this.kind = kind;
+    this.status = status;
   }
 }
 
