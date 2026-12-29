@@ -80,6 +80,12 @@ export interface AuthState {
   pubkey: string | null;
   method: 'nip07' | 'nip46' | null;
   relayList: UserRelay[];
+  /**
+   * Whether relayList is the signed-in key's real list yet. An empty list
+   * while 'loading' or after 'failed' does not mean the user has no relays.
+   * Absent: treat as 'loaded' (older callers and test doubles).
+   */
+  relayListStatus?: 'loading' | 'loaded' | 'failed';
 }
 
 // GET /relay/history/?url= (spec R25). A window with no checks has no value.

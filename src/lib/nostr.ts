@@ -171,7 +171,11 @@ export function useAuthStore() {
     pubkey: collabAuth.authState.pubkey,
     method: collabAuth.authState.method as 'nip07' | 'nip46' | null,
     relayList,
-  }), [collabAuth.authState.pubkey, collabAuth.authState.method, relayList]);
+    relayListStatus: !collabAuth.authState.pubkey ? 'loaded'
+      : gate.failed ? 'failed'
+      : gate.loaded && loaded && loaded.pubkey === gate.pubkey ? 'loaded'
+      : 'loading',
+  }), [collabAuth.authState.pubkey, collabAuth.authState.method, relayList, gate.failed, gate.loaded, gate.pubkey, loaded]);
 
   const hasNip07 = useCallback((): boolean => {
     return typeof window !== 'undefined' && !!window.nostr;
