@@ -1437,6 +1437,68 @@ a:hover {
 }
 
 /* Compare View Modal */
+.relay-card {
+  cursor: default;
+}
+
+.relay-name-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.relay-name-btn:hover,
+.relay-name-btn:focus-visible {
+  text-decoration: underline;
+}
+
+.compare-modal.relay-detail {
+  max-width: 640px;
+}
+
+.relay-detail-content {
+  padding: 1rem 1.5rem 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.relay-detail-content h3 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.relay-detail-facts,
+.relay-detail-operator {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.relay-detail-uptime {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.relay-detail-uptime dt {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.relay-detail-uptime dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.relay-detail-others {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
 .compare-overlay {
   position: fixed;
   inset: 0;

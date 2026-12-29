@@ -80,3 +80,20 @@ export interface AuthState {
   method: 'nip07' | 'nip46' | null;
   relayList: UserRelay[];
 }
+
+// GET /relay/history/?url= (spec R25). A window with no checks has no value.
+export interface RelayHistory {
+  url: string;
+  uptime_24h?: number;
+  uptime_7d?: number;
+  uptime_30d?: number;
+  check_count_24h?: number;
+  check_count_7d?: number;
+  check_count_30d?: number;
+}
+
+// GET /operators/{pubkey}/relays (spec R26).
+export interface OperatorRelays {
+  pubkey: string;
+  relays: Relay[];
+}
