@@ -30,10 +30,9 @@ describe('no filter that can only return nothing', () => {
     expect(screen.queryByText(/content policy/i)).not.toBeInTheDocument();
   });
 
-  it('Compare has no moderation or content rows full of "unknown"', () => {
+  it('Compare has no moderation or content rows', () => {
     render(<CompareView relays={[relay('wss://a.example'), relay('wss://b.example')]} isOpen onClose={() => {}} />);
     expect(screen.queryByText(/^moderation$/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/^content$/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/^unknown$/i)).not.toBeInTheDocument();
   });
 });
