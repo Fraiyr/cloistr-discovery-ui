@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RelayFilters } from '../lib/types';
+import { useNarrow } from '../lib/useNarrow';
 
 interface FilterBarProps {
   filters: RelayFilters;
@@ -32,6 +33,14 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
   // The timer reads the newest filters, so a chip clicked while typing is kept.
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
+  // R32: on a phone the feature chips and advanced filters fold behind a
+  // Filters button so the first relay card is on the first screen. Search
+  // and health stay visible.
+  const narrow = useNarrow();
+  const [showFolded, setShowFolded] = useState(false);
+  const foldedActive = (filters.nips ? filters.nips.split(',').filter(Boolean).length : 0)
+    + (filters.payment ? 1 : 0);
+  const folded = narrow && !showFolded;
 
   const updateFilter = (key: keyof RelayFilters, value: string | undefined) => {
     const newFilters = { ...filtersRef.current };
@@ -112,49 +121,64 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
         </div>
       </div>
 
-      {/* NIP chips */}
-      <div className="filter-section">
-        <span className="filter-label">Features:</span>
-        <div className="filter-chips">
-          {POPULAR_NIPS.map(({ nip, label, title }) => (
-            <button
-              key={nip}
-              className={`chip ${isNipActive(nip) ? 'active' : ''}`}
-              onClick={() => toggleNip(nip)}
-              title={title}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {narrow && (
+        <button
+          type="button"
+          className="filters-fold-toggle"
+          aria-expanded={showFolded}
+          onClick={() => setShowFolded(v => !v)}
+        >
+          {showFolded ? 'Hide filters' : 'Filters'}{foldedActive > 0 ? ` (${foldedActive})` : ''}
+        </button>
+      )}
 
-      {/* Advanced filters toggle */}
-      <button
-        className="advanced-toggle"
-        onClick={() => setShowAdvanced(!showAdvanced)}
-      >
-        {showAdvanced ? 'Hide' : 'Show'} advanced filters
-      </button>
-
-      {/* Advanced filters */}
-      {showAdvanced && (
-        <div className="advanced-filters">
-          <div className="filter-row">
-            <label>
-              Payment:
-              <select
-                value={filters.payment || ''}
-                onChange={(e) => updateFilter('payment', e.target.value || undefined)}
-              >
-                <option value="">Any</option>
-                {PAYMENT_OPTIONS.map(option => (
-                  <option key={option} value={option}>{option}</option>
-                ))}
-              </select>
-            </label>
+      {!folded && (
+        <>
+          {/* NIP chips */}
+          <div className="filter-section">
+            <span className="filter-label">Features:</span>
+            <div className="filter-chips">
+              {POPULAR_NIPS.map(({ nip, label, title }) => (
+                <button
+                  key={nip}
+                  className={`chip ${isNipActive(nip) ? 'active' : ''}`}
+                  onClick={() => toggleNip(nip)}
+                  title={title}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+
+          {/* Advanced filters toggle */}
+          <button
+            className="advanced-toggle"
+            onClick={() => setShowAdvanced(!showAdvanced)}
+          >
+            {showAdvanced ? 'Hide' : 'Show'} advanced filters
+          </button>
+
+          {/* Advanced filters */}
+          {showAdvanced && (
+            <div className="advanced-filters">
+              <div className="filter-row">
+                <label>
+                  Payment:
+                  <select
+                    value={filters.payment || ''}
+                    onChange={(e) => updateFilter('payment', e.target.value || undefined)}
+                  >
+                    <option value="">Any</option>
+                    {PAYMENT_OPTIONS.map(option => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
