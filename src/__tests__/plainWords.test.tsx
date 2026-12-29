@@ -19,7 +19,7 @@ afterEach(() => { delete (window as unknown as Record<string, unknown>).__CLOIST
 describe('feature chips', () => {
   it('say what a person gets, with the NIP number only in the tooltip', () => {
     render(<FilterBar filters={{}} onFilterChange={() => {}} />);
-    for (const [label, nip] of [['Can search', 50], ['Requires sign-in', 42], ['Fast sync', 77],
+    for (const [label, nip] of [['Can search', 50], ['Supports sign-in', 42], ['Fast sync', 77],
       ['Private messages', 59], ['Zaps', 57]] as const) {
       const chip = screen.getByRole('button', { name: label });
       expect(chip.getAttribute('title')).toContain(`NIP-${nip}`);

@@ -20,7 +20,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
 // R23: chips say what a person gets; the NIP number is in the tooltip only.
 export const POPULAR_NIPS = [
   { nip: 50, label: 'Can search', title: 'You can search the posts it stores (NIP-50)' },
-  { nip: 42, label: 'Requires sign-in', title: 'Your app signs in before it can read or post here (NIP-42)' },
+  { nip: 42, label: 'Supports sign-in', title: 'Your app can sign in to this relay; some relays only allow signed-in apps (NIP-42)' },
   { nip: 77, label: 'Fast sync', title: 'Apps can catch up quickly by syncing only what changed (NIP-77)' },
   { nip: 59, label: 'Private messages', title: 'Carries sealed private messages (NIP-59 gift wrap)' },
   { nip: 57, label: 'Zaps', title: 'Carries Lightning tips, called zaps (NIP-57)' },
