@@ -31,18 +31,20 @@ import { FilterBar } from '../components/FilterBar';
 
 const order = () => [...document.querySelectorAll('.relay-card .relay-url')].map(e => e.textContent);
 
+// Name order itself (unnamed last, case-insensitive) is now the server's job:
+// cloistr-discovery internal/api/sort_test.go. This checks the site asks for it.
 describe('name sort', () => {
-  it('sorts named relays by name, case-insensitively, and unnamed relays last in both directions', async () => {
+  it('asks the API for name order, A to Z then Z to A', async () => {
+    const { api } = await import('../lib/api');
     withAuth(<RelayList filters={{}} />);
     await waitFor(() => expect(order()).toHaveLength(4));
 
     fireEvent.click(screen.getByRole('button', { name: /^Name/ }));
-    expect(order().slice(0, 2)).toEqual(['wss://a.example', 'wss://b.example']);
-    expect(order().slice(2).sort()).toEqual(['wss://blank.example', 'wss://zz-unnamed.example']);
+    await waitFor(() => expect(api.getRelays).toHaveBeenLastCalledWith({}, { by: 'name', order: 'asc' }));
+    await waitFor(() => expect(order()).toHaveLength(4));
 
     fireEvent.click(screen.getByRole('button', { name: /^Name/ }));
-    expect(order().slice(0, 2)).toEqual(['wss://b.example', 'wss://a.example']);
-    expect(order().slice(2).sort()).toEqual(['wss://blank.example', 'wss://zz-unnamed.example']);
+    await waitFor(() => expect(api.getRelays).toHaveBeenLastCalledWith({}, { by: 'name', order: 'desc' }));
   });
 
 });

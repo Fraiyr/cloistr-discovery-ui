@@ -1,6 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import type { Relay, RelayFilters } from '../lib/types';
 import { api, plainError } from '../lib/api';
+import type { RelaySort } from '../lib/api';
 import { RelayCard } from './RelayCard';
 
 interface RelayListProps {
@@ -10,14 +11,22 @@ interface RelayListProps {
   maxSelection?: number;
 }
 
-type SortField = 'latency_ms' | 'uptime_percent' | 'health' | 'name';
+type SortField = RelaySort['by'];
 type SortOrder = 'asc' | 'desc';
+
+/** "Showing 100 of 2,430 relays" when there are more than on screen (R14). */
+export function countText(shown: number, total: number): string {
+  const n = (x: number) => x.toLocaleString('en-US');
+  if (total > shown) return `Showing ${n(shown)} of ${n(total)} relays`;
+  return `${n(shown)} ${shown === 1 ? 'relay' : 'relays'}`;
+}
 
 export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection }: RelayListProps) {
   const [relays, setRelays] = useState<Relay[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [sortField, setSortField] = useState<SortField>('latency_ms');
+  const [sortField, setSortField] = useState<SortField>('latency');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
   // Bumped by Try again to ask once more with the same filters.
   const [attempt, setAttempt] = useState(0);
@@ -31,14 +40,17 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
       setError(null);
 
       try {
-        const response = await api.getRelays(filters);
+        const response = await api.getRelays(filters, { by: sortField, order: sortOrder });
         if (!cancelled) {
-          setRelays(response.relays || []);
+          const list = response.relays || [];
+          setRelays(list);
+          setTotal(Math.max(response.total ?? list.length, list.length));
         }
       } catch (err) {
         if (!cancelled) {
           setError(plainError(err));
           setRelays([]);
+          setTotal(0);
         }
       } finally {
         if (!cancelled) {
@@ -52,70 +64,18 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
     return () => {
       cancelled = true;
     };
-  }, [filters, attempt]);
+  }, [filters, attempt, sortField, sortOrder]);
 
-  const sortedRelays = useMemo(() => {
-    const list = [...relays];
-
-    list.sort((a, b) => {
-      const aVal = a[sortField];
-      const bVal = b[sortField];
-
-      // Handle health as priority: online > degraded > offline
-      if (sortField === 'health') {
-        const healthOrder: Record<string, number> = { online: 0, degraded: 1, offline: 2 };
-        const aHealth = healthOrder[a.health] ?? 3;
-        const bHealth = healthOrder[b.health] ?? 3;
-        return sortOrder === 'asc' ? aHealth - bHealth : bHealth - aHealth;
-      }
-
-      // Handle uptime_percent - null values sort to end
-      if (sortField === 'uptime_percent') {
-        const aUptime = a.uptime_percent ?? -1;
-        const bUptime = b.uptime_percent ?? -1;
-        if (aUptime === -1 && bUptime === -1) return 0;
-        if (aUptime === -1) return 1; // nulls to end
-        if (bUptime === -1) return -1; // nulls to end
-        return sortOrder === 'asc' ? aUptime - bUptime : bUptime - aUptime;
-      }
-
-      // Name: case-insensitive, and relays with no name go last either way.
-      if (sortField === 'name') {
-        const aName = a.name?.trim() ?? '';
-        const bName = b.name?.trim() ?? '';
-        if (!aName && !bName) return 0;
-        if (!aName) return 1;
-        if (!bName) return -1;
-        const cmp = aName.localeCompare(bName, undefined, { sensitivity: 'base' });
-        return sortOrder === 'asc' ? cmp : -cmp;
-      }
-
-      // Handle strings (name field)
-      if (typeof aVal === 'string' && typeof bVal === 'string') {
-        return sortOrder === 'asc'
-          ? aVal.localeCompare(bVal)
-          : bVal.localeCompare(aVal);
-      }
-
-      // Handle numbers (latency_ms field)
-      const aNum = aVal as number;
-      const bNum = bVal as number;
-
-      if (sortOrder === 'asc') {
-        return aNum - bNum;
-      }
-      return bNum - aNum;
-    });
-
-    return list;
-  }, [relays, sortField, sortOrder]);
+  // Each field's first click gives the useful end first: fastest, most
+  // reliable, A to Z. The server's defaults match.
+  const firstOrder: Record<SortField, SortOrder> = { latency: 'asc', uptime: 'desc', name: 'asc' };
 
   const toggleSort = (field: SortField) => {
     if (sortField === field) {
       setSortOrder(o => o === 'asc' ? 'desc' : 'asc');
     } else {
       setSortField(field);
-      setSortOrder('asc');
+      setSortOrder(firstOrder[field]);
     }
   };
 
@@ -137,13 +97,12 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
     <div className="relay-list">
       <div className="relay-list-header">
         <div className="relay-count">
-          {loading ? 'Loading...' : error ? '' : `${relays.length} relays`}
+          {loading ? 'Loading...' : error ? '' : countText(relays.length, total)}
         </div>
         <div className="sort-controls">
           <span className="sort-label">Sort by:</span>
-          <SortButton field="latency_ms" label="Latency" />
-          <SortButton field="uptime_percent" label="Uptime" />
-          <SortButton field="health" label="Health" />
+          <SortButton field="latency" label="Latency" />
+          <SortButton field="uptime" label="Uptime" />
           <SortButton field="name" label="Name" />
         </div>
       </div>
@@ -166,14 +125,14 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
 
       {!loading && !error && (
         <>
-          {sortedRelays.length === 0 && (
+          {relays.length === 0 && (
             <div className="no-results">
               No relays found matching your filters.
             </div>
           )}
 
           <div className="relay-grid">
-            {sortedRelays.map(relay => (
+            {relays.map(relay => (
               <RelayCard
                 key={relay.url}
                 relay={relay}
