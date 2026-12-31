@@ -6,18 +6,12 @@ WORKDIR /app
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@10.29.3 --activate
 
-# Copy package files
-COPY package.json pnpm-lock.yaml ./
-
-# Install dependencies
-RUN pnpm install --frozen-lockfile
-
 # Copy source
 COPY . .
 
 # Build identity for /version.json (@cloistr/vite-config buildVersionPlugin).
-# The kaniko template passes these as build-args. Declared after the install:
-# CI=true also changes how pnpm installs, and early use breaks the layer cache.
+# The kaniko template passes these as build-args. CI=true also
+# changes how pnpm installs, so the install below runs without it.
 # CI=true makes the build refuse to finish without a commit; a local build
 # without git info needs --build-arg CI=.
 ARG CI=true
@@ -25,8 +19,12 @@ ARG CI_COMMIT_SHA
 ARG CI_COMMIT_REF_NAME
 ARG CI_PIPELINE_ID
 
-# Build
-RUN pnpm build
+# Build. One RUN on purpose: the CI builder (kaniko) stores a copy of what every RUN
+# leaves behind, also in stages that are thrown away. So install, build and delete
+# the packages in the same RUN.
+RUN env -u CI pnpm install --frozen-lockfile && \
+    pnpm build && \
+    rm -rf "$(pnpm store path)" node_modules
 
 # Production stage - serve with nginx (unprivileged for OpenShift)
 FROM nginxinc/nginx-unprivileged:alpine
