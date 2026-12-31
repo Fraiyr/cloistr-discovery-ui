@@ -80,6 +80,12 @@ export interface AuthState {
   pubkey: string | null;
   method: 'nip07' | 'nip46' | null;
   relayList: UserRelay[];
+  /**
+   * Whether relayList is the signed-in key's real list yet. An empty list
+   * while 'loading' or after 'failed' does not mean the user has no relays.
+   * Absent: treat as 'loaded' (older callers and test doubles).
+   */
+  relayListStatus?: 'loading' | 'loaded' | 'failed';
 }
 
 // GET /relay/history/?url= (spec R25). A window with no checks has no value.
@@ -97,4 +103,21 @@ export interface RelayHistory {
 export interface OperatorRelays {
   pubkey: string;
   relays: Relay[];
+}
+
+// GET /relays/recommend (spec R10/R21): relays a newcomer can use, ranked
+// by 7-day uptime then latency. Paid, restricted and app-only relays are
+// already dropped by the server.
+export interface RecommendedRelay {
+  relay: Relay;
+  score: number;
+  reasons: string[];
+  /** The relay requires NIP-42 auth: shown as "asks your app to sign in". */
+  asks_sign_in?: boolean;
+  uptime_7d?: number;
+}
+
+export interface RecommendationResponse {
+  recommendations: RecommendedRelay[];
+  total: number;
 }

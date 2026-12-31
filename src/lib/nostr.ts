@@ -152,8 +152,11 @@ export function useAuthStore() {
     () => (gate.loaded && loaded && loaded.pubkey === gate.pubkey ? loaded.relays : []),
     [gate.loaded, gate.pubkey, loaded],
   );
-  const setRelayList = useCallback((relays: UserRelay[]) => {
-    setLoaded(prev => (prev ? { ...prev, relays } : prev));
+  // Sets the list only while it is still `owner`'s: an Add or Remove that
+  // fails after someone else has signed in must not put the previous
+  // person's list back as the new person's (their next Add would publish it).
+  const setRelayList = useCallback((owner: string, relays: UserRelay[]) => {
+    setLoaded(prev => (prev && prev.pubkey === owner ? { ...prev, relays } : prev));
   }, []);
 
   const assertListLoaded = useCallback(() => {
@@ -171,7 +174,11 @@ export function useAuthStore() {
     pubkey: collabAuth.authState.pubkey,
     method: collabAuth.authState.method as 'nip07' | 'nip46' | null,
     relayList,
-  }), [collabAuth.authState.pubkey, collabAuth.authState.method, relayList]);
+    relayListStatus: !collabAuth.authState.pubkey ? 'loaded'
+      : gate.failed ? 'failed'
+      : gate.loaded && loaded && loaded.pubkey === gate.pubkey ? 'loaded'
+      : 'loading',
+  }), [collabAuth.authState.pubkey, collabAuth.authState.method, relayList, gate.failed, gate.loaded, gate.pubkey, loaded]);
 
   const hasNip07 = useCallback((): boolean => {
     return typeof window !== 'undefined' && !!window.nostr;
@@ -207,21 +214,22 @@ export function useAuthStore() {
       throw new Error('Not logged in');
     }
     assertListLoaded();
+    const owner = gate.pubkey as string; // assertListLoaded: the loaded list is this key's
 
     if (relayList.some(r => r.url === url)) {
       return;
     }
 
     const newRelayList = [...relayList, { url, read, write }];
-    setRelayList(newRelayList);
+    setRelayList(owner, newRelayList);
 
     try {
       await publishRelayList(collabAuth.signer, newRelayList);
     } catch (err) {
-      setRelayList(relayList); // not saved, so don't show it as saved
+      setRelayList(owner, relayList); // not saved, so don't show it as saved
       throw err;
     }
-  }, [collabAuth, relayList, assertListLoaded]);
+  }, [collabAuth, relayList, assertListLoaded, gate.pubkey, setRelayList]);
 
   // Remove relay from user's list
   const removeRelay = useCallback(async (url: string): Promise<void> => {
@@ -229,17 +237,18 @@ export function useAuthStore() {
       throw new Error('Not logged in');
     }
     assertListLoaded();
+    const owner = gate.pubkey as string; // assertListLoaded: the loaded list is this key's
 
     const newRelayList = relayList.filter(r => r.url !== url);
-    setRelayList(newRelayList);
+    setRelayList(owner, newRelayList);
 
     try {
       await publishRelayList(collabAuth.signer, newRelayList);
     } catch (err) {
-      setRelayList(relayList); // not saved, so don't show it as saved
+      setRelayList(owner, relayList); // not saved, so don't show it as saved
       throw err;
     }
-  }, [collabAuth, relayList, assertListLoaded]);
+  }, [collabAuth, relayList, assertListLoaded, gate.pubkey, setRelayList]);
 
   const hasRelay = useCallback((url: string): boolean => {
     return relayList.some(r => r.url === url);

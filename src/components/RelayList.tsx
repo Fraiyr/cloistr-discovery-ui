@@ -3,6 +3,7 @@ import type { Relay, RelayFilters } from '../lib/types';
 import { api, plainError } from '../lib/api';
 import type { RelaySort } from '../lib/api';
 import { RelayCard } from './RelayCard';
+import { ForPerson } from '../lib/forPerson';
 import { RelayDetail } from './RelayDetail';
 
 interface RelayListProps {
@@ -163,21 +164,23 @@ export function RelayList({ filters, selectedRelays, onSelectRelay, maxSelection
             </div>
           )}
 
-          <div className="relay-grid">
-            {relays.map(relay => (
-              <RelayCard
-                key={relay.url}
-                relay={relay}
-                selected={selectedRelays?.some(r => r.url === relay.url)}
-                onOpenDetails={setDetail}
-                onSelect={onSelectRelay}
-                selectionDisabled={
-                  maxSelection !== undefined &&
-                  (selectedRelays?.length ?? 0) >= maxSelection
-                }
-              />
-            ))}
-          </div>
+          <ForPerson>
+            <div className="relay-grid">
+              {relays.map(relay => (
+                <RelayCard
+                  key={relay.url}
+                  relay={relay}
+                  selected={selectedRelays?.some(r => r.url === relay.url)}
+                  onOpenDetails={setDetail}
+                  onSelect={onSelectRelay}
+                  selectionDisabled={
+                    maxSelection !== undefined &&
+                    (selectedRelays?.length ?? 0) >= maxSelection
+                  }
+                />
+              ))}
+            </div>
+          </ForPerson>
 
           {relays.length < total && (
             <div className="show-more">
