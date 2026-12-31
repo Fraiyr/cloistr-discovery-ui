@@ -3,6 +3,7 @@ import { Header, Footer, ToastProvider, SharedAuthProvider, ThemeProvider } from
 import '@cloistr/ui/styles';
 import { getServiceConfig } from '@cloistr/collab-common/config';
 import { AuthContext, useAuthStore } from './lib/nostr';
+import { ForPerson } from './lib/forPerson';
 import { useRelayReconnect } from './lib/useRelayReconnect';
 import { RelayList, RelayMap, FilterBar, RecommendationWizard, CompareBar, CompareView } from './components';
 import type { Relay, RelayFilters } from './lib/types';
@@ -118,7 +119,7 @@ function AppContent() {
           {viewMode === 'map' && (
             <RelayMap filters={filters} />
           )}
-          {view === 'mine' && <MyRelays />}
+          {view === 'mine' && <ForPerson><MyRelays /></ForPerson>}
         </main>
 
         <Footer />
@@ -130,16 +131,18 @@ function AppContent() {
           onRemove={handleRemoveFromCompare}
         />
 
-        <CompareView
-          relays={selectedRelays}
-          isOpen={showCompare}
-          onClose={handleCloseCompare}
-        />
+        <ForPerson>
+          <CompareView
+            relays={selectedRelays}
+            isOpen={showCompare}
+            onClose={handleCloseCompare}
+          />
 
-        <RecommendationWizard
-          isOpen={showWizard}
-          onClose={() => setShowWizard(false)}
-        />
+          <RecommendationWizard
+            isOpen={showWizard}
+            onClose={() => setShowWizard(false)}
+          />
+        </ForPerson>
       </div>
     </AuthContext.Provider>
   );
