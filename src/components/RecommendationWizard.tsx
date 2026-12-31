@@ -160,10 +160,10 @@ export function RecommendationWizard({ isOpen, onClose }: Props) {
 
   return (
     <div className="wizard-overlay" onClick={handleBackdropClick}>
-      <div className="wizard-modal">
+      <div className="wizard-modal" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
         <div className="wizard-header">
-          <h2>Find Your Relays</h2>
-          <button className="wizard-close" onClick={handleClose}>&times;</button>
+          <h2 id="wizard-title">Find Your Relays</h2>
+          <button className="wizard-close" onClick={handleClose} aria-label="Close">&times;</button>
         </div>
 
         {step < 4 && (
@@ -288,7 +288,7 @@ export function RecommendationWizard({ isOpen, onClose }: Props) {
                             </button>
                           )
                         ) : (
-                          <span className="wizard-login-hint">Login to add</span>
+                          <span className="wizard-login-hint">Sign in to add</span>
                         )}
                       </div>
                     </div>

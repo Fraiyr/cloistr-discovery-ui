@@ -77,4 +77,22 @@ describe('Find Relays wizard', () => {
     expect(u.searchParams.get('payment')).toBe('paid');
     expect(u.searchParams.get('sort')).toBe('uptime');
   });
+
+  // Live walk 2026-12-31: the wizard was a plain box, not announced as a
+  // dialog, and signed out it said "Login to add" where the header says
+  // "Sign In".
+  it('is a modal dialog named by its heading, with a named close button', () => {
+    stubFetch({ total: 0, recommendations: [] });
+    render(<RecommendationWizard isOpen onClose={() => {}} />);
+    const dlg = screen.getByRole('dialog', { name: 'Find Your Relays' });
+    expect(dlg).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+
+  it('signed out, says "Sign in to add"', async () => {
+    stubFetch({ total: 1, recommendations: [{ relay: relay('one', 50), score: 90, reasons: [] }] });
+    await choose('General Use', 'Any Speed', 'Free Only');
+    expect(await screen.findByText('Sign in to add')).toBeInTheDocument();
+    expect(screen.queryByText('Login to add')).toBeNull();
+  });
 });

@@ -230,7 +230,7 @@ export function CompareView({ relays, isOpen, onClose }: Props) {
                       </button>
                     )
                   ) : (
-                    <span className="compare-login-hint">Login to add</span>
+                    <span className="compare-login-hint">Sign in to add</span>
                   )}
                 </div>
               ))}

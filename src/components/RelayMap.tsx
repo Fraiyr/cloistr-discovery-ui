@@ -236,7 +236,7 @@ export function RelayMap({ filters }: Props) {
                       </button>
                     )
                   ) : (
-                    <span className="map-login-hint">Login to add</span>
+                    <span className="map-login-hint">Sign in to add</span>
                   )}
                 </div>
               </div>
