@@ -17,6 +17,9 @@ include:
   - project: 'coldforge/ci-templates'
     ref: main
     file: '/templates/frontend-smoke.yml'
+  - project: 'coldforge/ci-templates'
+    ref: main
+    file: '/templates/vuln-gate.yml'
 
 # Auto-update @cloistr/ui when triggered from upstream
 update-dependency:
@@ -118,3 +121,8 @@ config-fail-closed:
     - !reference [build, rules]
   script:
     - sh scripts/test-config-fail-closed.sh --inside
+
+# Red when a merge request adds a library with a known flaw. How to read it, and
+# how to let one pass: ci-templates, templates/vuln-gate.yml.
+vuln:npm:
+  extends: .vuln-gate-npm
